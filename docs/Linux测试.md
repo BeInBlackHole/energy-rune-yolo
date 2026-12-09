@@ -1,12 +1,12 @@
 # 在 Linux 上测试本仓库
 
-目标：在一台**干净的 Linux** 上验证「一键安装 → 启动 → 自检」是否真的可用，并把结果带回来。
+目标：在一台**干净的 Linux** 上验证「一键安装 → 启动 → 自检 → 推理」是否真的可用，并把结果带回来。
 
 数据不需要准备——没有数据也能装、也能起前端，只是训练相关功能不可用。
 
 ---
 
-## 一、最快版（三次粘贴）
+## 一、最快版（四次粘贴）
 
 ```bash
 # 1) 安装（首次 5-15 分钟，会下载 PyTorch）
@@ -25,7 +25,21 @@ curl -s -o /dev/null -w "首页状态码: %{http_code}\n" http://127.0.0.1:8765/
 ~/.local/bin/energy-rune-check; echo "退出码: $?"
 ```
 
-跑完把三条命令的**完整输出**发回来即可。
+```bash
+# 4) 用样例视频验证推理（不需要数据集）
+~/.local/bin/energy-rune-infer
+ls -lh ~/.local/share/energy-rune/runtime/infer/clip16/
+```
+
+预期末尾出现：
+
+```
+完成：102 帧，101 帧有检测
+  视频: .../clip16_annotated.mp4
+  统计: .../detections.csv
+```
+
+跑完把这四条命令的**完整输出**发回来即可。
 
 > 国内网络建议加镜像，否则 PyPI 可能很慢或超时：
 > ```bash
@@ -66,6 +80,7 @@ bash /tmp/smoke.sh --prefix /opt/energy-rune --port 9000 \
 | `energy-rune-check` 退出码 | **`1`** | **这是预期值**：没有数据 → 返回 1 并列出缺失项。<br>`0` 反而说明你机器上恰好有数据。 |
 | ultralytics 版本 | 能正常 `import` | 版本与 `.pt` 权重不兼容会在这里暴露 |
 | torch | CPU 版也能跑 | 有 GPU 时 `CUDA=True` |
+| `energy-rune-infer` | 生成 `*_annotated.mp4` + 103 行 CSV | 权重损坏或依赖缺失 |
 
 **重点：自检退出码 1 不是失败。** 它表示「依赖都装好了，但缺数据集」，这正是干净机器上的正确结果。
 

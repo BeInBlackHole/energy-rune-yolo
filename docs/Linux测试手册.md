@@ -1,6 +1,6 @@
 # Linux 测试手册（自包含）
 
-> 目标：在一台**干净的 Linux** 上完整验证「一键安装 → 启动 → 自检」，并把结果带回。
+> 目标：在一台**干净的 Linux** 上完整验证「一键安装 → 启动 → 自检 → 推理验证」，并把结果带回。
 > 不需要准备数据集——没有数据也能装、也能起前端，只是训练相关功能不可用。
 >
 > 仓库：<https://github.com/BeInBlackHole/energy-rune-yolo>
@@ -167,7 +167,66 @@ frames: .../frames2 [缺失]
 
 ---
 
-## 7. 步骤：打包结果回传
+## 7. 步骤：验证推理（可选但推荐）
+
+到这一步，安装和启动都已验证。想确认「模型权重真能推理」，**不需要任何数据**——仓库自带样例视频。
+
+```bash
+~/.local/bin/energy-rune-infer
+```
+
+不传参数时会自动跑 `samples/clip16.mp4`（102 帧，1280×720，30fps）。
+
+**预期输出**：
+
+```
+权重  : /home/<你>/.local/share/energy-rune/models/v19_ring_calibrated_best.pt
+设备  : cpu
+输出  : /home/<你>/.local/share/energy-rune/runtime/infer/clip16
+  30/102 帧
+  60/102 帧
+  90/102 帧
+
+完成：102 帧，101 帧有检测
+  视频: .../runtime/infer/clip16/clip16_annotated.mp4
+  统计: .../runtime/infer/clip16/detections.csv
+```
+
+**检查产物**：
+
+```bash
+ls -lh ~/.local/share/energy-rune/runtime/infer/clip16/
+wc -l  ~/.local/share/energy-rune/runtime/infer/clip16/detections.csv
+```
+
+| 文件 | 应有内容 |
+|---|---|
+| `clip16_annotated.mp4` | 约 1.6 MB，H.264 / 1280×720 / 30fps / 3.4 秒 |
+| `detections.csv` | **103 行**（表头 + 102 帧），列 `frame,detections,class_0,class_1` |
+
+**参考耗时**：GPU 约 10 秒；CPU 约 1–3 分钟。
+
+**换成自己的素材**：
+
+```bash
+energy-rune-infer --source /path/to/your.mp4      # 任意视频
+energy-rune-infer --source /path/to/frame.jpg     # 单张图片
+energy-rune-infer --source /path/to/dir/          # 目录批量
+energy-rune-infer --source your.mp4 --conf 0.4 --weights models/v19_original_best.pt
+```
+
+**失败排查**：
+
+| 现象 | 处理 |
+|---|---|
+| 「无法打开视频」 | 确认 `samples/clip16.mp4` 存在 |
+| 「权重不存在」 | 确认 `models/` 下三个 `.pt` 都在 |
+| 进程被 OOM kill | 调小 `--batch 2 --imgsz 480` |
+| `energy-rune-infer` 命令不存在 | 用完整路径调用：<br>`~/.local/share/energy-rune/.venv/bin/python ~/.local/share/energy-rune/src/infer.py --source ~/.local/share/energy-rune/samples/clip16.mp4` |
+
+> 对照基准：Windows + RTX 5070 上实测为 102 帧 / 9.2 秒 / 101 帧有检测。
+
+## 8. 步骤：打包结果回传
 
 ```bash
 # 汇总关键信息到一个目录
@@ -187,7 +246,9 @@ echo "打包完成: ~/er-report.tar.gz"
 
 ---
 
-## 附录 A：一键脚本（等价于上面全部步骤）
+## 附录 A：一键脚本（自动完成步骤 1–6）
+
+> 该脚本只覆盖环境快照、安装、启动、自检；**推理验证（步骤 7）需另外执行** `energy-rune-infer`。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/BeInBlackHole/energy-rune-yolo/main/scripts/linux-smoke-test.sh -o /tmp/smoke.sh
@@ -466,54 +527,3 @@ $ENERGY_RUNE_HOME/
 | `ENERGY_RUNE_DEVICE` | 计算设备，`0` 或 `cpu`，默认自动 |
 
 > Linux 上 `project.json` 里的 Windows 盘符路径（`D:/...`）会被**自动忽略**，回退到上表默认值，所以 clone 下来即可运行。
-
----
-
-## 附录 F：用样例视频验证推理（可选但推荐）
-
-安装完成后想确认「权重真的能推理」，**不需要准备任何数据**：
-
-```bash
-~/.local/bin/energy-rune-infer
-```
-
-不传参数时会自动跑随仓库附带的 `samples/clip16.mp4`（102 帧，720p/30fps）。
-
-**预期输出**：
-
-```
-权重  : /home/<你>/.local/share/energy-rune/models/v19_ring_calibrated_best.pt
-设备  : cpu
-输出  : /home/<你>/.local/share/energy-rune/runtime/infer/clip16
-  30/102 帧
-  60/102 帧
-  90/102 帧
-
-完成：102 帧，101 帧有检测
-  视频: .../runtime/infer/clip16/clip16_annotated.mp4
-  统计: .../runtime/infer/clip16/detections.csv
-```
-
-**产物**：
-
-| 文件 | 内容 |
-|---|---|
-| `runtime/infer/clip16/clip16_annotated.mp4` | 标注视频，1280×720 / 30fps / 约 3.4 秒 |
-| `runtime/infer/clip16/detections.csv` | 103 行（表头 + 102 帧），列 `frame,detections,class_0,class_1` |
-
-**耗时**：CPU 约 1–3 分钟；GPU 约 10 秒。
-
-**换成自己的素材**：
-
-```bash
-energy-rune-infer --source /path/to/your.mp4      # 任意视频
-energy-rune-infer --source /path/to/frame.jpg     # 单张图片
-energy-rune-infer --source /path/to/dir/          # 目录批量
-energy-rune-infer --source your.mp4 --conf 0.4 --weights models/v19_original_best.pt
-```
-
-**失败排查**：
-
-- 「无法打开视频」→ 检查 `samples/clip16.mp4` 是否存在
-- 「权重不存在」→ 检查 `models/*.pt` 是否完整拉取
-- 内存不足 → 调小 `--batch 2 --imgsz 480`
