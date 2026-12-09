@@ -1,0 +1,11 @@
+{
+  "python": "D:/envs/yolo/Scripts/python.exe",
+  "datasets_root": "D:/datasets/energy_rune",
+  "runs_root": "D:/yolo-runs",
+  "frames": "D:/datasets/energy_rune/frames2",
+  "raw_videos": "D:/datasets/energy_rune/raw",
+  "labels_zip": "D:/handover/labels_original_20261201_225255.zip",
+  "legacy_pose_dataset": "D:/datasets/energy_rune/yolo_pose2_aligned",
+  "amp_check_weights": "D:/yolo-weights/yolo26n.pt",
+  "validation_clips": ["04", "12", "16"]
+}

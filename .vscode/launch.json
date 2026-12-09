@@ -1,0 +1,8 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {"name": "讲解：单帧标注校正", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/src/inspect_label.py", "python": "D:/envs/yolo/Scripts/python.exe", "cwd": "${workspaceFolder}", "args": ["--frame", "01585_c12_f0152"], "console": "integratedTerminal", "justMyCode": true, "env": {"PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}},
+    {"name": "讲解：片段 16 推理与画框", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/src/render_video.py", "python": "D:/envs/yolo/Scripts/python.exe", "cwd": "${workspaceFolder}", "args": ["--clips", "16", "--name", "debug_16"], "console": "integratedTerminal", "justMyCode": true, "env": {"PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}},
+    {"name": "讲解：验证 12 个目视样本", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}/src/evaluate_models.py", "python": "D:/envs/yolo/Scripts/python.exe", "cwd": "${workspaceFolder}", "args": ["--spots-only"], "console": "integratedTerminal", "justMyCode": true, "env": {"PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}}
+  ]
+}

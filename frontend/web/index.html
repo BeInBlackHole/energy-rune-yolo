@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>能量机关 · YOLO 训练台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="训练台导航">
+    <a class="brand" href="#top"><span class="mark" aria-hidden="true"><i></i></span><span><strong>视觉训练台</strong><small>ENERGY RUNE</small></span></a>
+    <nav>
+      <a href="#setup"><span class="nav-symbol tune" aria-hidden="true"></span>训练配置</a>
+      <a href="#progress"><span class="nav-symbol pulse" aria-hidden="true"></span>训练监控</a>
+      <a href="#history"><span class="nav-symbol files" aria-hidden="true"></span>任务记录</a>
+    </nav>
+    <div class="rail-footer"><span class="live-dot"></span>仅在本机运行</div>
+  </aside>
+  <main id="top">
+    <div class="topbar"><span class="crumb">工作区 <span>/</span> 能量机关</span><span class="connection" id="connection">连接中</span></div>
+    <div class="content">
+      <header class="hero">
+        <div class="hero-copy"><p class="hero-tag">YOLO 训练工作区</p><h1>能量机关训练台</h1><p>选择现有数据和初始权重，启动训练并查看验证结果。</p></div>
+        <div class="hero-photo" role="img" aria-label="蓝色能量机关训练画面"></div>
+        <div class="hero-meta">验证片段 <strong>04 / 12 / 16</strong></div>
+      </header>
+      <div class="workspace">
+        <section class="card setup" id="setup" aria-labelledby="setup-title">
+          <div class="section-head"><div><h2 id="setup-title">训练配置</h2><p>选择任务后自动匹配数据集。</p></div></div>
+          <form id="config">
+            <fieldset><legend>训练任务</legend>
+              <div class="mode-picker">
+                <label><input type="radio" name="mode" value="pose" checked><span><strong>双关键点</strong><small>检测框、盘心、机关中心</small></span></label>
+                <label><input type="radio" name="mode" value="detect"><span><strong>目标检测</strong><small>检测框和红蓝阵营</small></span></label>
+              </div>
+            </fieldset>
+            <label class="field">初始权重<select id="weights" name="weight" required></select></label>
+            <div class="dataset" id="dataset"><span class="dataset-icon" aria-hidden="true"></span><div><strong id="dataset-name">正在读取数据</strong><p id="dataset-count"></p><p class="dataset-path" id="dataset-path"></p></div></div>
+            <label class="field">任务名称<input name="name" value="v19_定位实验" maxlength="40" required></label>
+            <div class="fields-row">
+              <label class="field">轮数 <input name="epochs" type="number" min="1" max="200" step="1" value="8" required></label>
+              <label class="field">批大小 <input name="batch" type="number" min="1" max="16" step="1" value="8" required></label>
+              <label class="field">输入尺寸 <input name="imgsz" type="number" min="320" max="960" step="32" value="640" required></label>
+            </div>
+            <details class="advanced"><summary>高级设置</summary><label class="field">拼图增强概率（Mosaic）<input name="mosaic" type="number" min="0" max="1" step="any" value="0" required></label></details>
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+            <button class="primary" id="start" type="submit" disabled><i class="play" aria-hidden="true"></i>开始训练</button>
+          </form>
+        </section>
+        <section class="card progress" id="progress" aria-labelledby="progress-title">
+          <div class="section-head"><div><h2 id="progress-title">训练监控</h2><p id="run-name">等待启动训练</p></div><span class="status" id="status" aria-live="polite">待启动</span></div>
+          <div class="progress-caption"><span id="epoch-text">训练轮数</span><strong id="percent">0%</strong></div>
+          <progress id="progress-bar" max="100" value="0" aria-label="训练进度"></progress>
+          <div class="metrics">
+            <div><span>框 mAP50</span><strong id="map50">—</strong></div>
+            <div><span>框 mAP50–95</span><strong id="map">—</strong></div>
+            <div><span>关键点 mAP50–95</span><strong id="pose">—</strong></div>
+          </div>
+          <div class="chart"><div class="chart-top"><strong>验证指标</strong><span><i></i>框 mAP50–95</span></div><canvas id="chart" role="img" aria-label="检测框 mAP50–95 曲线"></canvas><div id="chart-empty" class="chart-empty">首轮验证完成后显示</div></div>
+          <div class="log-head"><h3>训练日志</h3><button type="button" class="secondary danger" id="stop" hidden>停止训练</button></div>
+          <pre id="log" tabindex="0" aria-label="训练日志">启动训练后在这里显示日志。</pre>
+          <details id="receipt" class="advanced receipt" hidden><summary>本次训练的输入</summary><p id="receipt-text"></p></details>
+          <div class="files-row" id="artifacts" hidden></div>
+        </section>
+      </div>
+      <section class="card history" id="history" aria-labelledby="history-title">
+        <div class="section-head"><div><h2 id="history-title">任务记录</h2><p id="output-path">正在读取结果位置…</p></div></div>
+        <div id="run-list" class="run-list"><p class="muted">暂无本地训练记录。</p></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

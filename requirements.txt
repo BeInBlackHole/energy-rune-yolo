@@ -1,0 +1,14 @@
+# 运行期依赖
+# 版本区间偏保守：ultralytics 的版本需要与随仓库提供的 .pt 权重匹配，
+# 若加载权重时提示版本不兼容，先尝试 `pip install -U ultralytics`。
+
+numpy>=1.26,<3
+opencv-python>=4.9,<5
+ultralytics>=8.3
+imageio-ffmpeg>=0.5
+Pillow>=10.2
+matplotlib>=3.8
+PyYAML>=6.0
+
+# torch 由 ultralytics 自动安装（默认 CPU 版）。
+# 需要用 GPU 训练时，请先按 https://pytorch.org 安装对应 CUDA 版本，再装本文件。

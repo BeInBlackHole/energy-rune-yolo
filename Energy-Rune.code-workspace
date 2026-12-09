@@ -1,0 +1,10 @@
+{
+  "folders": [{"path": ".", "name": "能量机关 YOLO 独立实训"}],
+  "settings": {
+    "python.defaultInterpreterPath": "D:/envs/yolo/Scripts/python.exe",
+    "workbench.editor.enablePreview": false
+  },
+  "extensions": {
+    "recommendations": ["ms-python.python", "ms-python.debugpy", "ms-python.vscode-pylance"]
+  }
+}

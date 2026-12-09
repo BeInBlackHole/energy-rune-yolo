@@ -1,0 +1,82 @@
+name: linux-install
+
+# 目的：证明「在干净的 Ubuntu 上一键安装」真的可行。
+# 覆盖本地模式（bash install.sh）与远程模式（模拟 curl | bash）两条路径。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 语法检查
+        run: |
+          bash -n install.sh
+          bash -n run.sh
+          python3 -m py_compile src/*.py frontend/server.py
+          python3 -c "import json,sys; json.load(open('.vscode/tasks.json')); json.load(open('project.json')); print('JSON OK')"
+
+      - name: 缓存 pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+
+      - name: 本地模式安装
+        run: bash install.sh
+
+      - name: 启动训练台并检查首页
+        run: |
+          set -euo pipefail
+          "$HOME/.local/bin/energy-rune" --port 8765 &
+          server=$!
+          trap 'kill $server 2>/dev/null || true' EXIT
+          for _ in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/ || true)
+            if [ "$code" = "200" ]; then
+              echo "首页返回 200，服务可用"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "30 秒内服务未就绪"
+          exit 1
+
+      - name: 环境自检（无数据时应以退出码 1 提示）
+        run: |
+          set +e
+          "$HOME/.local/bin/energy-rune-check" > /tmp/check.log 2>&1
+          status=$?
+          cat /tmp/check.log
+          if [ "$status" -ne 1 ]; then
+            echo "预期退出码 1（数据缺失），实际 $status"
+            exit 1
+          fi
+          grep -q "缺失" /tmp/check.log && echo "缺数据提示正常"
+
+      - name: 卸载应清理干净
+        run: |
+          set -euo pipefail
+          bash install.sh --uninstall
+          test ! -d .venv || { echo ".venv 未被清理"; exit 1; }
+          test ! -e "$HOME/.local/bin/energy-rune" || { echo "启动器未被清理"; exit 1; }
+          echo "卸载干净"
+
+      - name: 远程模式安装（模拟 curl | bash）
+        run: |
+          set -euo pipefail
+          git branch -f main HEAD
+          git clone --bare . /tmp/repo.git
+          cp install.sh /tmp/install-remote.sh
+          ENERGY_RUNE_REPO="file:///tmp/repo.git" ENERGY_RUNE_BRANCH=main \
+            bash /tmp/install-remote.sh --prefix /tmp/remote-install
+          test -x /tmp/remote-install/.venv/bin/python
+          test -f /tmp/remote-install/frontend/server.py
+          test -f /tmp/remote-install/models/v19_original_best.pt
+          echo "远程模式安装成功，权重已随仓库落地"
