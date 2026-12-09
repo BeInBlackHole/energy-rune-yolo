@@ -226,23 +226,84 @@ energy-rune-infer --source your.mp4 --conf 0.4 --weights models/v19_original_bes
 
 > 对照基准：Windows + RTX 5070 上实测为 102 帧 / 9.2 秒 / 101 帧有检测。
 
-## 8. 步骤：打包结果回传
+## 8. 步骤：收集并回传日志
+
+目标机器通常只有 Linux、没有本地图形界面，所以**不一定需要文件传输**。三种方式，按易用度排序。
+
+### 8.1 方式一：直接在终端汇总（最省事，推荐）
+
+SSH 登录后整段粘贴：
 
 ```bash
-# 汇总关键信息到一个目录
-D=~/er-report-$(date +%Y%m%d-%H%M%S); mkdir -p "$D"
-cp /tmp/er-install.log "$D/" 2>/dev/null
-cp /tmp/er-server.log  "$D/" 2>/dev/null
-cat /etc/os-release > "$D/os.txt"
-python3 -V >> "$D/os.txt" 2>&1
-git --version >> "$D/os.txt" 2>&1
-nvidia-smi --query-gpu=name,driver_version --format=csv >> "$D/os.txt" 2>&1 || echo "no gpu" >> "$D/os.txt"
-~/.local/share/energy-rune/.venv/bin/python -m pip list > "$D/pip-list.txt" 2>&1
-tar czf ~/er-report.tar.gz -C ~ "$(basename "$D")"
-echo "打包完成: ~/er-report.tar.gz"
+{
+  echo "===== 系统 ====="; cat /etc/os-release; uname -srm; date -Is
+  echo "===== Python ====="; python3 -V
+  echo "===== 依赖 ====="; ~/.local/share/energy-rune/.venv/bin/python -m pip list 2>/dev/null | head -40
+  echo "===== 服务日志 ====="; tail -60 /tmp/er-server.log 2>/dev/null
+  echo "===== 环境自检 ====="; ~/.local/bin/energy-rune-check 2>&1
+  echo "===== 推理 ====="; ~/.local/bin/energy-rune-infer 2>&1 | tail -25
+  echo "===== 产物 ====="; ls -lh ~/.local/share/energy-rune/runtime/infer/clip16/ 2>/dev/null
+} 2>&1 | tee ~/er-report.txt
 ```
 
-把 `~/er-report.tar.gz` 发回即可（通常几十 KB，不含依赖）。
+屏幕上打印出来的内容**全选复制**即可。`tee` 同时把一份存到 `~/er-report.txt` 备用。
+
+### 8.2 方式二：打包后 scp 拉回本地
+
+Linux 上打包：
+
+```bash
+D=~/er-report-$(date +%Y%m%d-%H%M%S); mkdir -p "$D"
+cp ~/er-report.txt     "$D/" 2>/dev/null
+cp /tmp/er-install.log "$D/" 2>/dev/null
+cp /tmp/er-server.log  "$D/" 2>/dev/null
+{ cat /etc/os-release; uname -srm; date -Is; python3 -V; git --version;
+  nvidia-smi --query-gpu=name,driver_version --format=csv 2>/dev/null || echo "no gpu"; } > "$D/os.txt" 2>&1
+~/.local/share/energy-rune/.venv/bin/python -m pip list > "$D/pip-list.txt" 2>&1
+tar czf ~/er-report.tar.gz -C ~ "$(basename "$D")"
+ls -lh ~/er-report.tar.gz
+```
+
+在**本地 Windows** 新开一个 PowerShell（不要进 ssh 会话）拉回来：
+
+```powershell
+scp 用户名@服务器地址:~/er-report.tar.gz "$env:USERPROFILE\Desktop\"
+```
+
+Windows 自带 OpenSSH 客户端（`C:\Windows\System32\OpenSSH\scp.exe`），无需另装。
+
+### 8.3 方式三：临时文件服务（终端复制乱码时）
+
+```bash
+curl -F "file=@$HOME/er-report.txt" https://0x0.st
+```
+
+返回一个链接，把链接发回即可。
+
+> ⚠️ 该链接是**公开**的，日志里含用户名和路径。用完及时删除，或优先用方式一。
+
+### 8.4 回传内容清单
+
+| 内容 | 用来判断什么 |
+|---|---|
+| `install.sh` 的报错 | 是脚本 bug 还是环境问题 |
+| `server.log` 末尾 60 行 | 前端为什么没起来 |
+| `energy-rune-check` 完整输出 | 依赖与数据状态 |
+| `energy-rune-infer` 输出 | 权重能否真正加载 |
+| `python3 -V` + 发行版 | 版本兼容性 |
+| `pip list` | ultralytics / torch 实际版本 |
+
+**不要**打包整个 `.venv`（几百 MB，全是第三方库，排查用不上）。
+
+### 8.5 可选：配置 SSH 密钥（以后免密）
+
+```bash
+# 本地 Windows 上执行一次
+ssh-keygen -t ed25519
+# 把 C:\Users\<你>\.ssh\id_ed25519.pub 的内容追加到 Linux 的 ~/.ssh/authorized_keys
+```
+
+配好后可免密登录，反复取日志时更省事。
 
 ---
 
