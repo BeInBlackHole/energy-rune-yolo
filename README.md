@@ -39,6 +39,39 @@ bash install.sh --uninstall # 卸载
 > 想启用 CI，把它移动到 `.github/workflows/` 即可：
 > `mkdir -p .github/workflows && git mv ci/linux-install.yml .github/workflows/ && git commit -m ci && git push`
 
+### 试用推理（不需要数据集）
+
+仓库带了样例视频 `samples/clip16.mp4`（102 帧，720p/30fps），装完直接跑：
+
+```bash
+energy-rune-infer          # 不传参数 = 跑样例视频
+```
+
+输出：
+
+```
+runtime/infer/clip16/clip16_annotated.mp4   标注后的视频
+runtime/infer/clip16/detections.csv         逐帧检测统计
+```
+
+换成自己的素材：
+
+```bash
+energy-rune-infer --source /path/to/your.mp4                      # 视频
+energy-rune-infer --source /path/to/frame.jpg                     # 单张图片
+energy-rune-infer --source /path/to/folder/ --conf 0.4            # 目录批量
+energy-rune-infer --source your.mp4 --weights models/v19_original_best.pt
+```
+
+也可以直接用 Python 调：
+
+```bash
+python src/infer.py --source samples/clip16.mp4 --name demo
+```
+
+> 在 Windows 开发机上，把 `energy-rune-infer` 换成
+> `D:/envs/yolo/Scripts/python.exe src/infer.py` 即可。
+
 ### 准备数据（可选）
 
 装完之后如果 `energy-rune-check` 提示输入缺失，按下面的结构放好，然后用一个环境变量指过去：

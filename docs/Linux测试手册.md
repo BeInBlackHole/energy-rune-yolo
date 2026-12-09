@@ -382,6 +382,7 @@ echo "    tar czf ~/energy-rune-test-${STAMP}.tar.gz -C ${HOME} energy-rune-test
 | `~/.local/bin/energy-rune` | 存在且可执行 | 启动器写入失败 |
 | 首页 `GET /` | `200` | 服务没起来，查 `server.log` |
 | `energy-rune-check` 退出码 | **`1`** | ⚠️ 1 是正确的；`0` 说明碰巧有数据 |
+| `energy-rune-infer` | 生成 `*_annotated.mp4` + `detections.csv` | 权重损坏或依赖缺失 |
 | ultralytics import | 正常 | 版本与 `.pt` 权重不兼容会在这里暴露 |
 | torch | CPU 版可用即可 | 有 GPU 时应显示 `CUDA: True` |
 
@@ -465,3 +466,54 @@ $ENERGY_RUNE_HOME/
 | `ENERGY_RUNE_DEVICE` | 计算设备，`0` 或 `cpu`，默认自动 |
 
 > Linux 上 `project.json` 里的 Windows 盘符路径（`D:/...`）会被**自动忽略**，回退到上表默认值，所以 clone 下来即可运行。
+
+---
+
+## 附录 F：用样例视频验证推理（可选但推荐）
+
+安装完成后想确认「权重真的能推理」，**不需要准备任何数据**：
+
+```bash
+~/.local/bin/energy-rune-infer
+```
+
+不传参数时会自动跑随仓库附带的 `samples/clip16.mp4`（102 帧，720p/30fps）。
+
+**预期输出**：
+
+```
+权重  : /home/<你>/.local/share/energy-rune/models/v19_ring_calibrated_best.pt
+设备  : cpu
+输出  : /home/<你>/.local/share/energy-rune/runtime/infer/clip16
+  30/102 帧
+  60/102 帧
+  90/102 帧
+
+完成：102 帧，101 帧有检测
+  视频: .../runtime/infer/clip16/clip16_annotated.mp4
+  统计: .../runtime/infer/clip16/detections.csv
+```
+
+**产物**：
+
+| 文件 | 内容 |
+|---|---|
+| `runtime/infer/clip16/clip16_annotated.mp4` | 标注视频，1280×720 / 30fps / 约 3.4 秒 |
+| `runtime/infer/clip16/detections.csv` | 103 行（表头 + 102 帧），列 `frame,detections,class_0,class_1` |
+
+**耗时**：CPU 约 1–3 分钟；GPU 约 10 秒。
+
+**换成自己的素材**：
+
+```bash
+energy-rune-infer --source /path/to/your.mp4      # 任意视频
+energy-rune-infer --source /path/to/frame.jpg     # 单张图片
+energy-rune-infer --source /path/to/dir/          # 目录批量
+energy-rune-infer --source your.mp4 --conf 0.4 --weights models/v19_original_best.pt
+```
+
+**失败排查**：
+
+- 「无法打开视频」→ 检查 `samples/clip16.mp4` 是否存在
+- 「权重不存在」→ 检查 `models/*.pt` 是否完整拉取
+- 内存不足 → 调小 `--batch 2 --imgsz 480`

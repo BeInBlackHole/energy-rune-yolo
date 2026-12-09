@@ -60,6 +60,18 @@ jobs:
           fi
           grep -q "缺失" /tmp/check.log && echo "缺数据提示正常"
 
+      - name: 用样例视频验证推理
+        run: |
+          set -euo pipefail
+          "$HOME/.local/bin/energy-rune-infer"
+          OUT="$HOME/.local/share/energy-rune/runtime/infer/clip16"
+          test -s "$OUT/clip16_annotated.mp4" || { echo "缺少标注视频"; exit 1; }
+          test -f "$OUT/detections.csv" || { echo "缺少统计 CSV"; exit 1; }
+          rows=$(wc -l < "$OUT/detections.csv")
+          echo "CSV 行数: $rows"
+          [ "$rows" -ge 100 ] || { echo "CSV 行数异常"; exit 1; }
+          ls -lh "$OUT"
+
       - name: 卸载应清理干净
         run: |
           set -euo pipefail

@@ -72,7 +72,7 @@ fi
 
 # --- 卸载 ---------------------------------------------------------------
 if [[ "$DO_UNINSTALL" -eq 1 ]]; then
-    rm -f "$BIN_DIR/energy-rune" "$BIN_DIR/energy-rune-check"
+    rm -f "$BIN_DIR/energy-rune" "$BIN_DIR/energy-rune-check" "$BIN_DIR/energy-rune-infer"
     if [[ "$IS_LOCAL" -eq 1 && -d "$SOURCE_DIR/.venv" ]]; then
         rm -rf "$SOURCE_DIR/.venv"
         echo "已删除虚拟环境: $SOURCE_DIR/.venv"
@@ -152,7 +152,16 @@ cat > "$BIN_DIR/energy-rune-check" <<EOF
 exec "$VENV/bin/python" "$APP_DIR/src/check_environment.py" "\$@"
 EOF
 
-chmod +x "$BIN_DIR/energy-rune" "$BIN_DIR/energy-rune-check"
+# 不带参数时，默认跑随仓库附带的样例视频，装完即可看到效果
+cat > "$BIN_DIR/energy-rune-infer" <<EOF
+#!/usr/bin/env bash
+if [ \$# -eq 0 ]; then
+    set -- --source "$APP_DIR/samples/clip16.mp4"
+fi
+exec "$VENV/bin/python" "$APP_DIR/src/infer.py" "\$@"
+EOF
+
+chmod +x "$BIN_DIR/energy-rune" "$BIN_DIR/energy-rune-check" "$BIN_DIR/energy-rune-infer"
 
 # --- 自检 --------------------------------------------------------------
 echo "==> 校验依赖"
@@ -180,6 +189,7 @@ cat <<EOF
 
   启动前端训练台：  $BIN_DIR/energy-rune --port 8765
   打开浏览器访问：  http://127.0.0.1:8765/
+  跑样例视频推理：  $BIN_DIR/energy-rune-infer
   环境自检：        $BIN_DIR/energy-rune-check
   卸载：            bash $APP_DIR/install.sh --uninstall
 

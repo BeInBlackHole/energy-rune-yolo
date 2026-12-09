@@ -7,6 +7,7 @@
 
 # 二进制资源，禁止任何换行转换
 *.pt    binary
+*.mp4   binary
 *.jpg   binary
 *.jpeg  binary
 *.png   binary
